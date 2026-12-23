@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clinical reference filler</title>
+<meta name="claude:search" content="A form-filling tool for the RWHC Clinical Reference Form used in medical credentialing. A clinician uploads the PDF, answers only the questions still blank, one at a time beside a live preview, signs, and saves the completed PDF. Ice blue and ink with pink marks. Also known as a peer reference form wizard or PDF filler.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f5fa);--soft:light-dark(#3a5763,#a5c3cf);--panel:light-dark(#fff,#0d3242);--line:light-dark(#9cc3d1,#2f5c6e);--pink:light-dark(#c9125a,#ff6ba3);--on:light-dark(#fff,#06222e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}h2:focus{outline:none}
+.btn{min-height:46px;padding:10px 20px;border-radius:8px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:500}
+.main{background:var(--ink);color:var(--bg)}.btn:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1240px;margin:auto;padding:clamp(20px,4vw,48px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+h1{font-size:clamp(32px,4.6vw,52px)}.lead{max-width:34em;margin:16px 0 24px}
+#drop{display:block;border:2px dashed var(--ink);border-radius:12px;background:var(--panel);padding:28px 22px;cursor:pointer;text-align:center}
+#drop.over{border-color:var(--pink)}#drop b{display:block;font-size:19px}#drop:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.note{color:var(--soft);font-size:14px}.err{color:var(--pink);font-weight:500}
+#sheet{position:relative;background:#fff;aspect-ratio:612/792;box-shadow:0 14px 34px #06222e38;overflow:hidden}
+#sheet canvas,#sheet svg{position:absolute;inset:0;width:100%;height:100%}
+.side{position:sticky;top:20px}.side p{margin:10px 0 0}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+</style>
+<main>
+<div>
+<section id="start">
+<h1>Complete your clinical reference form</h1>
+<p class="lead">Add the RWHC Clinical Reference Form you were sent. It reads what is already filled in and asks only for the rest, one question at a time. Your answers go onto the original PDF.</p>
+<label id="drop"><input type="file" id="file" accept="application/pdf,.pdf"><b>Choose the PDF</b>or drop it here</label>
+<p id="msg" class="err" role="alert"></p>
+<p class="note">The PDF and your answers stay in this browser. Nothing is uploaded to a server or kept after you close the page. This tool is not affiliated with RWHC.</p>
+</section>
+<style>
+#wiz{background:var(--panel);border-radius:14px;padding:clamp(18px,3vw,34px)}
+#bar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 26px}#bar i{display:block;height:100%;border-radius:3px;background:var(--pink);transition:width .25s}
+#wiz h2{font-size:clamp(24px,2.6vw,32px)}#help{margin:10px 0 20px;color:var(--soft)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opt{min-height:54px;padding:12px 16px;text-align:left;border:1.5px solid var(--line);border-radius:8px;background:none;cursor:pointer;font-weight:500}
+.opt:hover{border-color:var(--ink)}.opt[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--on)}
+.f{display:block;margin-top:16px;font-weight:500}.f input,.f textarea{display:block;width:100%;margin-top:6px;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
+.combo{position:relative}#sl{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:272px;overflow-y:auto;background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 10px 24px #06222e38}
+#sl li{min-height:44px;padding:10px 12px;border-radius:5px;cursor:pointer}#sl li:hover{background:var(--bg)}#sl li[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.crop{display:block;width:100%;background:#fff;border-radius:6px;margin-bottom:8px}
+#pad{display:block;width:100%;aspect-ratio:5/1.4;background:#fff;border:1.5px solid var(--line);border-radius:8px;touch-action:none;margin:16px 0 8px;cursor:crosshair}
+.chk{display:flex;gap:12px;margin-top:18px;align-items:flex-start;cursor:pointer}.chk input{flex:none;width:22px;height:22px;margin:1px 0;accent-color:var(--pink)}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}nav .main{margin-left:auto}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:4px 0}dt{color:var(--soft);font-size:14px}dd{margin:0;font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.lnk{min-height:44px;padding:0 6px;border:0;background:none;text-decoration:underline;cursor:pointer;font-size:14px}
+</style>
+<section id="wiz" hidden>
+<div class="note" id="count"></div><div id="bar"><i></i></div>
+<h2 id="q" tabindex="-1"></h2><p id="help"></p><div id="body"></div>
+<p id="warn" class="err" role="alert"></p>
+<nav><button class="btn" id="back">Back</button><button class="btn main" id="next">Next</button></nav>
+</section>
+</div>
+<aside class="side"><div id="sheet"><canvas id="page" hidden></canvas><svg id="over" viewBox="0 0 612 792" role="img" aria-label="Preview of the form with your answers"></svg></div>
+<p class="note" id="cap">Example marks on a drawing of the form.</p></aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const RX=[324.9,360.7,396.5,432.4,479.1,528.9],RO=['Poor','Fair','Good','Very Good','Excellent','Unknown'],RY=[153.7,206.4,259.1,300,352.6,417.4];
+const row=(xs,y,w,h)=>xs.map(x=>[x,y,w,h]);
+const rate=(id,t,h,i)=>({id,t,h,o:RO,b:row(RX,RY[i],11.9,11.9),r:[26,RY[i]-15,540,i===2?39:50]});
+// Question list: b = checkbox positions, r = area to highlight, in PDF points from the top left
+const Q=[
+{id:'name',k:'name',s:'Practitioner',t:'Who is this reference for?',h:'The name could not be read from this PDF. It is used to name your finished file.',r:[26,41,350,16]},
+{id:'cap',multi:1,s:'Capacity',t:'In what capacity have you known this practitioner?',h:'Choose all that apply.',o:['Supervisor','Colleague','Other'],b:row([279.1,375.6,474.2],64.1,25.9,13.9),c:['Other','If other, please explain'],r:[28,60,525,32]},
+{id:'time',k:'time',s:'Time period',t:'For what time period have you worked together?',h:'Use years, or month and year.',r:[28,94,525,20]},
+rate('pc','Patient Care','Provides patient care that is compassionate, appropriate and effective.',0),
+rate('mk','Medical/Clinical Knowledge','Knows established and evolving science, and applies it to patient care and the education of others.',1),
+rate('pl','Practice-Based Learning and Improvement','Uses scientific evidence and methods to investigate, evaluate and improve patient care.',2),
+rate('ic','Interpersonal and Communication Skills','Establishes and maintains professional relationships with patients, families and care teams.',3),
+rate('pr','Professionalism','Shows commitment to professional development, ethical practice, sensitivity to diversity and a responsible attitude.',4),
+rate('sb','Systems-Based Practice','Understands the systems in which care is provided, and applies that to improve care.',5),
+{id:'fn',s:'Essential functions',t:'Can the practitioner perform the essential functions of the requested privileges or job description?',h:'This includes physical and mental abilities. Check the privileges attached to your PDF before answering.',o:['Yes','Yes, with accommodation','No'],b:row([38.2,107.9,278.1],506,16,12.9),r:[28,468,526,56]},
+{id:'hi',s:'Would hire',t:'If you had an appropriate opening, would you hire this practitioner?',h:'',o:['Yes','No'],b:row([350.8,413.4],537.7,16,13),c:['No','Please comment'],r:[28,530,526,48]},
+{id:'re',s:'Recommend',t:'Would you recommend this practitioner for medical staff privileges?',h:'',o:['Yes','No','NA'],b:row([364.6,427.3,490],591.5,16,13),c:['No','Please comment'],r:[28,584,526,48]},
+{id:'obs',k:'obs',s:'Observations',t:'Any other general observations?',h:'Optional. Longer comments go on an added page after the form.',r:[26,645,486,16]},
+{id:'you',k:'you',s:'Specialty and title',t:'What are your specialty and title?',h:'Title means your position, such as Attending Physician.',r:[250,694,300,40]},
+{id:'sig',k:'sig',s:'Signature',t:'How will you sign?',h:'Use your own signature. A typed signature is marked /s/, and you may want to confirm that the requester accepts it.',r:[26,694,486,16]},
+{id:'end',k:'end',t:'Check your answers',h:'',r:[0,0,0,0]}];
+const blank=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return{step:0,a:{},name:'',from:'',to:'',obs:'',spec:'',title:'',mode:'',sname:'',png:'',date:p(d.getMonth()+1)+'/'+p(d.getDate())+'/'+p(d.getFullYear()%100),ok:false,all:true}};
+let V=Q,P=new Set(),S=blank(),printed='',bytes=null,formIdx=-1,font=null,edit=false,busy=false;
+const A=id=>S.a[id]||(S.a[id]={v:[],c:''});
+const clean=s=>{let o='';for(const ch of String(s).replace(/\s+/g,' ').trim().normalize('NFC')){const t=[ch,ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'')].find(x=>{try{font.encodeText(x);return true}catch{return false}});o+=t===undefined?'?':t}return o};
+const wide=(s,z)=>font.widthOfTextAtSize(s,z);
+
+// Everything drawn on the form, used by both the preview and the PDF
+function marks(){
+ const x=[],t=[],extra=[];let img=null;
+ for(const q of Q)if(q.b)A(q.id).v.forEach(v=>x.push(q.b[q.o.indexOf(v)]));
+ const put=(s,X,Y,w,label,key)=>{s=clean(s);if(!s||P.has(key))return;let z=9.5;while(z>(label?7.5:5)&&wide(s,z)>w)z-=.25;if(wide(s,z)>w&&label){extra.push([label,s]);s='See added page';z=9.5}t.push([s,X,Y,z])};
+ const com=id=>{const q=Q.find(q=>q.id===id);return A(id).v.includes(q.c[0])?A(id).c:''};
+ put(com('cap'),134,87.5,312,'Capacity in which the practitioner is known');
+ if(!P.has('name'))put(S.name,146,53,230);put(S.from,315,104.5,62,'','from');put(S.to,408,104.5,62,'','to');
+ put(com('hi'),137,568.5,320,'Would not hire');put(com('re'),137,622,320,'Would not recommend for privileges');
+ put(S.obs,162,654.5,345,'Other general observations','obs');
+ put(S.spec,306,704.5,99,'','spec');put(S.title,357,728,168,'','title');
+ if(S.ok&&S.mode==='type')put(S.sname&&'/s/ '+S.sname,82,704.5,164);
+ if(S.ok&&S.mode==='draw'&&S.png)img=S.png;
+ if(S.mode&&S.mode!=='none')put(S.date,446,704.5,60,'','date');
+ return{x,t,extra,img}}
+const cross=b=>{const X=b[0]+b[2]/2,Y=b[1]+b[3]/2,d=3.8;return[[X-d,Y-d,X+d,Y+d],[X-d,Y+d,X+d,Y-d]]};
+const ln=(l,c='#111',w=1.5)=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}" stroke="${c}" stroke-width="${w}"/>`;
+function paint(){
+ const m=marks(),r=V[S.step].r;
+ $('over').innerHTML=(r[2]?`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="#ff2e7e" fill-opacity=".1" stroke="#ff2e7e" stroke-width="1.5" rx="3"/>`:'')+m.x.flatMap(cross).map(l=>ln(l)).join('')+m.t.map(([s,x,y,z])=>`<text x="${x}" y="${y}" font-size="${z}" font-family="Helvetica,Arial,sans-serif" fill="#111">${esc(s)}</text>`).join('')+(m.img?`<image href="${m.img}" x="82" y="682" width="164" height="25" preserveAspectRatio="xMinYMax meet"/>`:'');
+ try{window.claude?.hot?.snapshot?.(()=>({...S,png:'',ok:false}))}catch{}
+}
+function sample(){
+ const box=b=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="#fff" stroke="#06222e"/>`,g=(x,y,w,c='#b9cdd5')=>`<rect x="${x}" y="${y}" width="${w}" height="5" rx="2" fill="${c}"/>`,T=(x,y,s,z=10,a='')=>`<text x="${x}" y="${y}" font-size="${z}" font-family="Helvetica,Arial,sans-serif" font-weight="600" fill="#06222e" ${a}>${s}</text>`;
+ let h=T(306,30,'Clinical Reference Form',15,'text-anchor="middle"');
+ for(const q of Q)if(q.b){if(q.b[0][1]>460||q.id==='cap')h+=`<rect x="${q.r[0]}" y="${q.r[1]}" width="526" height="${q.id==='cap'?55:q.r[3]}" fill="none" stroke="#06222e"/>`;
+  h+=q.b.map(box).join('');if(q.o===RO){h+=T(28,q.b[0][1]-4,q.t)+g(28,q.b[0][1]+4,270)+g(28,q.b[0][1]+14,230)}else if(q.id!=='cap'){h+=g(36,q.r[1]+9,q.id==='fn'?420:260)}else h+=g(34,69,200)}
+ RO.forEach((o,i)=>h+=T(RX[i]+6,142,o,8.5,'text-anchor="middle"'));
+ h+=[[28,658,480],[28,708,220],[256,708,150],[412,708,95],[28,731,270],[326,731,200]].map(l=>ln([l[0],l[1],l[0]+l[2],l[1]],'#06222e',1)).join('');
+ h+=[[0,4],[1,4],[2,3],[3,4],[4,4],[5,3]].flatMap(([r,c])=>cross([RX[c],RY[r],11.9,11.9])).concat(cross([375.6,64.1,25.9,13.9]),cross([38.2,506,16,12.9]),cross([350.8,537.7,16,13])).map(l=>ln(l,'#e0186a',2.4)).join('');
+ $('over').innerHTML=h}
+
+// Fields that already hold something on the uploaded form are found by their ink and never asked again
+const INK={name:[145,44,376,55],from:[311,96,378,105],to:[404,96,471,105],obs:[161,647,505,655.5],spec:[304,696,404,704.5],title:[355,719.5,525,728],date:[443,696,504,704.5],sig:[81,688,246,704]};
+const NAMES={name:'practitioner name',cap:'capacity',from:'start date',to:'end date',obs:'observations',spec:'specialty',title:'title',date:'date signed',sig:'signature',fn:'essential functions',hi:'would hire',re:'recommendation'};
+function scan(){
+ const cv=$('page'),c=cv.getContext('2d'),ink=(x,y,X,Y)=>{const d=c.getImageData(x*2.5,y*2.5,(X-x)*2.5,(Y-y)*2.5).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]<140)n++;return n};
+ P=new Set();for(const k in INK)if(ink(...INK[k])>15)P.add(k);
+ for(const q of Q)if(q.b&&q.b.some(([x,y,w,h])=>ink(x+2.5,y+2.5,x+w-2.5,y+h-2.5)>8))P.add(q.id)}
+// Read printed names with text recognition that runs inside the browser
+async function read(){
+ if(!P.has('name'))return['',''];
+ let w;const go=async()=>{
+  const js=document.createElement('script');if(!window.Tesseract){js.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';await new Promise((y,n)=>{js.onload=y;js.onerror=n;document.head.append(js)})}
+  // The language data travels inside the worker's own script, so the worker makes no request for it
+  const b=(await(await fetch('eng.json')).json())[0];
+  const boot=URL.createObjectURL(new Blob([`const d=Uint8Array.from(atob(${JSON.stringify(b)}),c=>c.charCodeAt(0));const f=self.fetch;self.fetch=(u,o)=>/traineddata/.test(u)?Promise.resolve(new Response(d)):f(u,o);importScripts('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js')`],{type:'text/javascript'}));
+  w=await Tesseract.createWorker('eng',1,{workerPath:boot,workerBlobURL:false,corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core-simd-lstm.wasm.js',cacheMethod:'none',errorHandler(){}});
+  await w.setParameters({tessedit_pageseg_mode:'7'});
+  const one=async(x,y,W,H)=>{const c=document.createElement('canvas');c.width=W*4+40;c.height=H*4+40;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage($('page'),x*2.5,y*2.5,W*2.5,H*2.5,20,20,W*4,H*4);const r=(await w.recognize(c)).data;return r.confidence<70?'':r.text.replace(/\s+/g,' ').trim()};
+  return[await one(142,42.5,235,13),await one(89,716,210,13)]};
+ try{return await Promise.race([go(),new Promise((_,n)=>setTimeout(n,20000))])}catch(e){console.warn('read',e);return['','']}finally{w?.terminate()}}
+
+// Recognise the form by looking for its rating boxes in the rendered page
+async function load(f){
+ $('msg').textContent='';if(!f)return;
+ const say=s=>{$('msg').textContent=s};
+ if(f.size>40e6)return say('That file is over 40 MB. Add just the reference form packet.');
+ if(!window.pdfjsLib||!window.PDFLib)return say('The PDF tools did not load. Check your connection and reload the page.');
+ const label=$('drop').querySelector('b');label.textContent='Reading the PDF';
+ try{
+  const raw=new Uint8Array(await f.arrayBuffer());
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:raw.slice(),isEvalSupported:false}).promise;
+  let hit=0;const cv=$('page');
+  for(let n=1;n<=Math.min(doc.numPages,40)&&!hit;n++){
+   label.textContent=`Looking for the form, page ${n} of ${doc.numPages}`;
+   const p=await doc.getPage(n),v1=p.getViewport({scale:1});
+   if(p.rotate||Math.abs(v1.width-612)>2||Math.abs(v1.height-792)>2||p.view[0]||p.view[1])continue;
+   const v=p.getViewport({scale:2.5});cv.width=v.width;cv.height=v.height;const c=cv.getContext('2d',{willReadFrequently:true});
+   await p.render({canvasContext:c,viewport:v}).promise;
+   const d=c.getImageData(0,0,cv.width,cv.height).data,lum=(x,y)=>d[(Math.round(y*2.5)*cv.width+Math.round(x*2.5))*4];
+   const dark=(x,y)=>{for(let k=-1.6;k<=1.6;k+=.4)if(lum(x+k,y)<140)return 1;return 0};
+   let ok=0;for(const y of RY)for(const x of RX){ok+=dark(x,y+3)&&dark(x+11.9,y+3)?1:0}
+   if(ok>=33)hit=n
+  }
+  if(!hit)return say('This does not look like the RWHC Clinical Reference Form. Add the original PDF rather than a scan or photo, since the answers are placed by position.');
+  const t=await PDFLib.PDFDocument.create();await PDFLib.PDFDocument.load(raw.slice());
+  font=await t.embedFont(PDFLib.StandardFonts.Helvetica);bytes=raw;formIdx=hit-1;
+  scan();label.textContent='Reading the printed names';
+  const[nm,pr]=await read();if(nm)S.name=nm;printed=pr;if(pr&&!S.sname)S.sname=pr;
+  V=Q.filter(q=>q.id==='name'?!nm:q.id==='time'?!(P.has('from')&&P.has('to')):q.id==='you'?!(P.has('spec')&&P.has('title')):!P.has(q.id));
+  const got=[...P].map(k=>NAMES[k]||Q.find(q=>q.id===k).t);S.step=Math.max(0,V.findIndex(problem));
+  cv.hidden=false;$('start').hidden=true;$('wiz').hidden=false;$('cap').textContent=`Page ${hit} of your PDF. The pink area is the question you are on.${got.length?' Already filled in, so not asked: '+got.join(', ')+'.':''}`;show();
+ }catch(e){say(e?.name==='PasswordException'?'This PDF is password protected. Add an unlocked copy.':/encrypt/i.test(e?.message)?'This PDF is locked against editing. Ask the sender for an unlocked copy.':'This PDF could not be read. Try downloading it again from the original email.')}
+ finally{label.textContent='Choose the PDF';$('file').value=''}}
+
+const fld=(id,l,v,x='')=>`<label class="f">${l}<input id="${id}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
+const crop=(x,y,w,h)=>{const c=document.createElement('canvas');c.className='crop';c.width=w*2.5;c.height=h*2.5;c.getContext('2d').drawImage($('page'),x*2.5,y*2.5,w*2.5,h*2.5,0,0,w*2.5,h*2.5);return c};
+const bind=(id,k)=>{if($(id))$(id).oninput=e=>{S[k]=e.target.value;paint()}};
+const opts=(o,on)=>`<div class="opts">${o.map((v,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="${on.includes(v)}">${v}</button>`).join('')}</div>`;
+
+// Specialty suggestions, most common first, each with the short forms people type
+const SP=[['Internal Medicine','im'],['Family Medicine','fm fp general practice'],['Pediatrics','peds'],['Emergency Medicine','em er ed'],['Obstetrics and Gynecology','ob obgyn ob-gyn ob/gyn gyn'],['Anesthesiology','anesthesia'],['Psychiatry','psych'],['Radiology','diagnostic radiology imaging'],['General Surgery','gs surgery'],['Cardiology','cardiovascular disease cards'],['Orthopedic Surgery','ortho orthopaedic surgery'],['Ophthalmology','ophtho eye'],['Hematology and Oncology','heme onc hem/onc cancer'],['Gastroenterology','gi'],['Neurology','neuro'],['Critical Care Medicine','ccm icu intensive care'],['Dermatology','derm skin'],['Pathology','path'],['Nephrology','renal kidney'],['Urology','uro gu']];
+function suggest(){
+ const n=$('sp'),l=$('sl');let hits=[],at=-1;
+ const shut=()=>{l.hidden=true;at=-1;n.setAttribute('aria-expanded','false');n.removeAttribute('aria-activedescendant')};
+ const pick=v=>{n.value=S.spec=v;paint();shut()};
+ const mark=i=>{at=i;[...l.children].forEach((e,j)=>{e.setAttribute('aria-selected',j===i);if(j===i)e.scrollIntoView({block:'nearest'})});n.setAttribute('aria-activedescendant','sl'+i)};
+ const open=()=>{const t=n.value.trim().toLowerCase(),rank=([v,a])=>{v=v.toLowerCase();return v.startsWith(t)||a.split(' ').includes(t)?0:v.includes(' '+t)||(' '+a).includes(' '+t)?1:9};
+  hits=SP.map(x=>[rank(x),x[0]]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  if(!hits.length||hits[0].toLowerCase()===t)return shut();
+  at=-1;n.removeAttribute('aria-activedescendant');l.innerHTML=hits.map((v,i)=>`<li role="option" id="sl${i}" aria-selected="false">${v}</li>`).join('');l.hidden=false;l.scrollTop=0;n.setAttribute('aria-expanded','true')};
+ n.addEventListener('input',open);n.onfocus=n.onclick=open;n.onblur=shut;
+ l.onmousedown=e=>e.preventDefault();l.onclick=e=>{const i=[...l.children].indexOf(e.target.closest('li'));if(i>=0)pick(hits[i])};
+ n.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(l.hidden)open();if(!l.hidden){const d=e.key==='ArrowDown'?1:-1;mark(at<0?(d>0?0:hits.length-1):(at+d+hits.length)%hits.length)}}
+  else if(e.key==='Enter'&&!l.hidden&&(at>=0||n.value.trim())){e.preventDefault();e.stopPropagation();at>=0?pick(hits[at]):shut()}
+  else if(e.key==='Tab'&&at>=0)pick(hits[at]);
+  else if(e.key==='Escape'&&!l.hidden){e.stopPropagation();shut()}}}
+
+function problem(q){
+ if(q.o){const a=A(q.id);if(!a.v.length)return'Choose an answer to continue.';if(q.c&&a.v.includes(q.c[0])&&!a.c.trim())return'The form asks for a short explanation here.'}
+ if(q.id==='name'&&!S.name.trim())return'Enter the practitioner’s name.';
+ if(q.id==='time'&&(!P.has('from')&&!S.from.trim()||!P.has('to')&&!S.to.trim()))return'Enter the start and end of the period.';
+ if(q.id==='you'&&(!P.has('spec')&&!S.spec.trim()||!P.has('title')&&!S.title.trim()))return'Fill in what is missing to continue.';
+ if(q.id==='sig'){if(!S.mode)return'Choose how you will sign.';if(S.mode!=='none'){if(S.mode==='type'&&!S.sname.trim())return'Type your full name.';if(S.mode==='draw'&&!S.png)return'Draw your signature in the box.';if(!P.has('date')&&!S.date.trim())return'Enter the date you are signing.';if(!S.ok)return'Confirm the statement to sign.'}}
+ return''}
+function go(n){S.step=Math.max(0,Math.min(V.length-1,n));show();$('q').focus({preventScroll:true});const y=$('wiz').getBoundingClientRect().top;if(y<0)scrollBy(0,y-12)}
+function next(){const q=V[S.step],p=problem(q);$('warn').textContent=p;if(p)return;if(edit){edit=false;const b=V.findIndex(problem);return go(b<0?V.length-1:b)}go(S.step+1)}
+function show(){
+ const q=V[S.step],B=$('body'),end=q.id==='end';
+ $('count').textContent=end?'Ready to save':`Question ${S.step+1} of ${V.length-1}`;$('bar').firstChild.style.width=S.step/(V.length-1)*100+'%';
+ $('q').textContent=q.t;$('help').textContent=q.h;$('warn').textContent='';$('next').textContent=end?'Save completed PDF':edit?'Done':'Next';$('next').disabled=busy;$('back').textContent=S.step?'Back':'Change PDF';
+ if(q.o){const a=A(q.id);const need=()=>q.c&&a.v.includes(q.c[0]);
+  B.innerHTML=opts(q.o,a.v)+(q.c?`<label class="f" id="cw" ${need()?'':'hidden'}>${q.c[1]}<textarea id="com" rows="3" maxlength="1500">${esc(a.c)}</textarea></label>`:'');
+  if(q.c)$('com').oninput=e=>{a.c=e.target.value;paint()};
+  B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const v=q.o[b.dataset.i];a.v=q.multi?(a.v.includes(v)?a.v.filter(x=>x!==v):[...a.v,v]):[v];
+   B.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',a.v.includes(q.o[x.dataset.i])));if(q.c)$('cw').hidden=!need();$('warn').textContent='';paint();
+   if(need())$('com').focus();else if(!q.multi){const s=S.step;setTimeout(()=>{if(S.step===s&&a.v[0]===v&&!need())next()},280)}})}
+ else if(q.k==='name'){B.innerHTML=fld('nm','Practitioner name and credentials',S.name,'maxlength="80"');if(P.has('name'))B.prepend(crop(26,41,350,17));bind('nm','name')}
+ else if(q.k==='time'){B.innerHTML=`<div class="two">${P.has('from')?'':fld('fr','From',S.from,'maxlength="16"')}${P.has('to')?'':fld('to','To',S.to,'maxlength="16"')}</div>${P.has('to')?'':'<button type="button" class="lnk" id="pres">Set “To” as Present</button>'}`;bind('fr','from');bind('to','to');if($('pres'))$('pres').onclick=()=>{S.to=$('to').value='Present';paint()}}
+ else if(q.k==='obs'){B.innerHTML=`<label class="f">Observations<textarea id="ob" rows="6" maxlength="4000">${esc(S.obs)}</textarea></label>`;bind('ob','obs')}
+ else if(q.k==='you'){B.innerHTML=(P.has('spec')?'':`<div class="combo">${fld('sp','Specialty',S.spec,'maxlength="30" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sl"')}<ul id="sl" role="listbox" aria-label="Specialties" hidden></ul></div><p class="note" style="margin:6px 0 0">Pick from the list, or type any other specialty.</p>`)+(P.has('title')?'':fld('ti','Title',S.title,'maxlength="50"'));bind('sp','spec');if($('sp'))suggest();bind('ti','title')}
+ else if(q.k==='sig')sign(B);
+ else{
+  const val=q=>q.o?A(q.id).v.join(', ')+(q.c&&A(q.id).v.includes(q.c[0])?': '+A(q.id).c:''):({name:S.name,time:(P.has('from')?'(on form)':S.from)+' to '+(P.has('to')?'(on form)':S.to),obs:S.obs||'None entered',you:[S.spec,S.title].filter(Boolean).join(', '),sig:S.mode==='none'?'Left blank to sign later':(S.mode==='type'?'/s/ '+S.sname:'Drawn')+(P.has('date')?'':', '+S.date)})[q.id];
+  const own=!V.some(q=>q.id==='name');B.innerHTML=`<dl>${own?`<div><dt>Practitioner, read from the form</dt><dd id="nmv">${esc(S.name)}</dd><button class="lnk" id="nme" aria-label="Correct the name">Edit</button></div>`:''}${V.slice(0,-1).map((q,i)=>`<div><dt>${q.s||q.t}</dt><dd>${esc(val(q))}</dd><button class="lnk" data-e="${i}" aria-label="Edit ${q.s||q.t}">Edit</button></div>`).join('')}</dl><label class="chk"><input type="checkbox" id="all" ${S.all?'checked':''}><span>Include every page of the original PDF. Clear this to save the form alone.</span></label><p class="note" id="fn">File name: ${esc(fname())}</p><p class="note">Check the preprinted name and facility at the bottom of the form. This tool does not change them.</p><button class="lnk" id="again">Start another form</button>`;
+  B.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{edit=true;go(+b.dataset.e)});$('all').onchange=e=>S.all=e.target.checked;
+  if(own)$('nme').onclick=()=>{$('nmv').innerHTML=`<label class="f" style="margin:0"><input id="nmi" aria-label="Practitioner name" maxlength="80" value="${esc(S.name)}"></label>`;$('nme').hidden=true;$('nmi').focus();$('nmi').oninput=e=>{S.name=e.target.value;$('fn').textContent='File name: '+fname()}};
+  $('again').onclick=reset}
+ paint()}
+function reset(){S=blank();V=Q;P=new Set();printed='';bytes=null;edit=false;$('page').hidden=true;$('wiz').hidden=true;$('start').hidden=false;$('cap').textContent='Example marks on a drawing of the form.';sample()}
+function sign(B){
+ const M={type:'Type my name',draw:'Draw my signature',none:'Leave blank to sign later'},K=Object.keys(M);
+ B.innerHTML=opts(Object.values(M),[M[S.mode]])+(S.mode==='type'?fld('sn','Your full name and credentials',S.sname,'maxlength="50"'):S.mode==='draw'?'<canvas id="pad" width="1000" height="280" aria-label="Signature box. Choose Type my name if you cannot draw."></canvas><button type="button" class="lnk" id="clr">Clear</button>':'')+(S.mode&&S.mode!=='none'?(P.has('date')?'':fld('dt','Date signed',S.date,'maxlength="10"'))+`<label class="chk"><input type="checkbox" id="okk" ${S.ok?'checked':''}><span>I am the person named as the reference on this form, the answers are my own, and I intend this as my signature.</span></label>`:'');
+ B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const m=K[b.dataset.i];if(m!==S.mode){S.mode=m;S.ok=false}sign(B);paint();B.querySelectorAll('.opt')[b.dataset.i].focus()});
+ if($('sn'))$('sn').oninput=e=>{S.sname=e.target.value;S.ok=$('okk').checked=false;paint()};
+ bind('dt','date');if($('okk')){$('okk').onchange=e=>{S.ok=e.target.checked;paint()}}
+ const p=$('pad');if(!p)return;
+ const c=p.getContext('2d');c.lineWidth=6;c.lineCap=c.lineJoin='round';c.strokeStyle='#0b1f4b';let on=false,bx=[1e4,1e4,0,0];
+ if(S.png)$('clr').insertAdjacentHTML('afterend',' <span class="note">Your signature is on the form. Draw again to replace it.</span>');
+ const at=e=>{const r=p.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1000,y=(e.clientY-r.top)/r.height*280;bx=[Math.min(bx[0],x),Math.min(bx[1],y),Math.max(bx[2],x),Math.max(bx[3],y)];return[x,y]};
+ p.onpointerdown=e=>{on=true;p.setPointerCapture(e.pointerId);c.beginPath();c.moveTo(...at(e))};p.onpointermove=e=>{if(on){c.lineTo(...at(e));c.stroke()}};
+ p.onpointerup=p.onpointercancel=()=>{if(!on)return;on=false;const x=Math.max(0,bx[0]-6),y=Math.max(0,bx[1]-6),w=Math.min(1000,bx[2]+6)-x,h=Math.min(280,bx[3]+6)-y;if(w<60)return;const t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(p,x,y,w,h,0,0,w,h);S.png=t.toDataURL('image/png');S.ok=$('okk').checked=false;paint()};
+ $('clr').onclick=()=>{c.clearRect(0,0,1000,280);bx=[1e4,1e4,0,0];S.png='';S.ok=$('okk').checked=false;paint()}}
+
+const fname=()=>'Completed Reference Form - '+S.name.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._-]/gu,' ').replace(/\s+/g,' ').trim()+'.pdf';
+async function build(){
+ const{PDFDocument,StandardFonts,rgb}=PDFLib,src=await PDFDocument.load(bytes.slice());let d=src,i=formIdx;
+ if(!S.all){d=await PDFDocument.create();const[p]=await d.copyPages(src,[formIdx]);d.addPage(p);i=0}
+ const f=await d.embedFont(StandardFonts.Helvetica),fb=await d.embedFont(StandardFonts.HelveticaBold),p=d.getPage(i),m=marks(),k=rgb(.07,.07,.07);
+ for(const l of m.x.flatMap(cross))p.drawLine({start:{x:l[0],y:792-l[1]},end:{x:l[2],y:792-l[3]},thickness:1.5,color:k});
+ for(const[s,x,y,size]of m.t)p.drawText(s,{x,y:792-y,size,font:f,color:k});
+ if(m.img){const g=await d.embedPng(m.img),s=Math.min(164/g.width,25/g.height);p.drawImage(g,{x:82,y:85,width:g.width*s,height:g.height*s})}
+ if(m.extra.length){let at=i+1,pg,y;const add=()=>{pg=d.insertPage(at++,[612,792]);y=730},put=(s,ft,z)=>{if(y<60)add();pg.drawText(s,{x:54,y,size:z,font:ft,color:k});y-=z*1.45};
+  add();put('Clinical Reference Form: additional comments',fb,14);y-=4;
+  const wrap=(s,ft,z)=>{let l='';for(let w of s.split(' ')){while(ft.widthOfTextAtSize(w,z)>500){if(l){put(l,ft,z);l=''}let n=w.length;while(ft.widthOfTextAtSize(w.slice(0,n),z)>500)n--;put(w.slice(0,n),ft,z);w=w.slice(n)}if(l&&ft.widthOfTextAtSize(l+' '+w,z)>500){put(l,ft,z);l=w}else l=l?l+' '+w:w}if(l)put(l,ft,z)};
+  wrap('Practitioner: '+clean(S.name),f,11);for(const[h,s]of m.extra){y-=14;put(h,fb,11);wrap(s,f,11)}}
+ d.setTitle('Completed Reference Form - '+S.name.trim());return d.save()}
+async function save(){
+ const bad=V.findIndex(problem);if(bad>=0){edit=true;go(bad);next();return}
+ if(busy)return;busy=true;const b=$('next'),w=$('warn');b.disabled=true;b.textContent='Preparing PDF';w.textContent='';
+ try{const data=new Blob([await build()],{type:'application/pdf'}),filename=fname();
+  if(window.claude?.use){const dl=await window.claude.use('downloads');if(!dl)w.textContent='Saving is not available in this view. Open the page while signed in to Claude, in the same organization as its owner.';else try{await dl.save({filename,data})}catch{w.textContent='The PDF was not saved. Press the button to try again.'}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4)}
+ }catch(e){w.textContent='The PDF could not be completed. Your answers are still here, so try again.'}
+ busy=false;b.disabled=false;b.textContent=V[S.step].id==='end'?'Save completed PDF':'Next'}
+$('next').onclick=()=>V[S.step].id==='end'?save():next();
+$('back').onclick=()=>{edit=false;S.step?go(S.step-1):reset()};
+$('body').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=checkbox])')){e.preventDefault();next()}});
+$('file').onchange=e=>load(e.target.files[0]);
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');if(!$('start').hidden)load(e.dataTransfer.files[0])});
+sample();
+try{window.claude?.hot?.ready?.(d=>{if(d&&d.a&&!bytes){S={...blank(),...d};if(S.name)$('msg').textContent='The page was updated. Add your PDF again to pick up where you left off.'}})}catch{}
+}
+</script></body></html>
